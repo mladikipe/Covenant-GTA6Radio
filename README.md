@@ -1,37 +1,50 @@
-# Covenant — Windows Installer Builder
+# Covenant
 
-This package contains the full source code, your logo (`logo.png` 256x256 + `covenant.ico`), configs (`radio.ini`, `ports.json`, `playlist.json`), and bundled tracks (0) ready to compile into **`CovenantSetup.exe`**.
+Custom radio station manager for **Grand Theft Auto VI** PC ports — with one-click installation, a quick overlay menu, **Phone Passenger Mode**, **Discord Rich Presence**, and automatic **Volume Mixer** protection.
+
+## Download
+
+Get the latest installer from the **[Releases page](https://github.com/mladikipe/Covenant-GTA6Radio/releases/latest)** — just download and run **`CovenantSetup.exe`**.
 
 ## Supported PC Ports
-- Victory / Bogdy (victory.exe, VIctory-Bogdy-Launcher.exe, victory-amd.exe, victory-nvidia.exe, bogdy.exe)
-- VODKA (vodka.exe, VODKA-Launcher.exe, VodkaRunner.exe, vodka-amd.exe)
-- LARP AMD (larp-amd.exe, LarpAMD.exe, larp.exe)
-- LARP / LarpCity (larp.exe, LarpCity.exe, larpcity-launcher.exe)
 
-## Option 1 — Build `CovenantSetup.exe` on GitHub Actions (No Local Tools)
-1. Create a **GitHub** repository (private recommended if bundling personal music).
-2. Upload all extracted files from this ZIP to the `main` branch.
-3. Open **Actions** -> **Build CovenantSetup.exe**.
-4. Download **`CovenantSetup.exe`** from **Artifacts** (and attach it to a **GitHub Release** so friends can download it in one click).
+- **Victory / Bogdy** (`victory.exe`, `VIctory-Bogdy-Launcher.exe`, `victory-amd.exe`, `victory-nvidia.exe`, `bogdy.exe`)
+- **VODKA** (`vodka.exe`, `VODKA-Launcher.exe`, `VodkaRunner.exe`, `vodka-amd.exe`, `vodka-nvidia.exe`)
+- **LARP AMD** (`larp-amd.exe`, `LarpAMD.exe`, `larp_amd.exe`, `CNF-Larp-AMD.exe`, `larp.exe`)
+- **LARP / LarpCity** (`larp.exe`, `LarpCity.exe`, `larp-city.exe`, `larpcity-launcher.exe`, `cnf-larp.exe`)
 
-## Option 2 — Build `CovenantSetup.exe` Locally on Windows
+Automatically detects installed versions (e.g. `2.7.0`, `2.6.0`, `2.5.0`) and lets you pick which build to install into.
+
+## Features
+
+- **One-click setup & repair** — automatically installs **VISE** (`letilav0/VISE`) and **`kunaiss/GTA-6-Custom-Radio-Station`**, copies your tracks, `logo.png`, and configs, and supports **Check**, **Repair**, and clean **Uninstall**.
+- **In-game Quick Menu (`Ctrl + Shift + K`)** — switch between **Local Music**, **Spotify**, and **YouTube**, and control playback without leaving the game.
+- **Phone Passenger Mode (QR code)** — scan the QR code inside Covenant on the same Wi-Fi network to skip tracks, adjust volume, switch audio sources, and view your local playlist from your phone. No admin rights required.
+- **Discord Rich Presence** — built-in settings & live preview card inside Covenant. Supports custom details/idle status, optional corner badge, session timer, live **Spotify** track, and in-game radio track / street bridge (when reported by your port's mod/runtime).
+- **Smart Game Lifecycle & Volume Mixer Restore** — hides straight to the **system tray** when GTA 6 starts, closes cleanly when GTA 6 exits, and automatically restores **Windows Volume Mixer** levels (so apps like Firefox or Spotify never stay stuck at 0% / 1%).
+- **Update Checker** — checks GitHub Releases for **VISE**, **Custom Radio**, **VODKA**, **LARP / LarpCity**, and **Victory / Bogdy**.
+
+## In-Game Controls
+
+| Action | Key |
+| --- | --- |
+| Quick Menu | `Ctrl + Shift + K` |
+| Switch source (Local / Spotify / YouTube) | `Page Down` / `Page Up` |
+| Play / Pause | `Pause` |
+| Previous / Next track | `Home` / `End` |
+| Volume down / up | `-` / `=` |
+
+## Building from Source (Optional)
+
+### Local (Windows)
 1. Install **.NET 8 SDK** (`winget install Microsoft.DotNet.SDK.8`) and **Inno Setup 6** (`winget install JRSoftware.InnoSetup`).
-2. Run **`scripts\Build-CovenantSetup.cmd`**.
-3. Your installer will be created at **`dist\CovenantSetup.exe`**.
+2. Run `scripts\Build-CovenantSetup.cmd`.
+3. Output installer: `dist\CovenantSetup.exe`.
 
-## Features Inside Covenant.exe
-- **Install to selected ports** — automatically downloads **VISE** (`letilav0/VISE`) and **`kunaiss/GTA-6-Custom-Radio-Station`** if missing, installs your `256x256` `logo.png`, copies tracks, and safely updates `radio.ini`.
-- **Check updates** — queries GitHub Releases for **VISE**, **Custom Radio Plugin**, **VODKA**, **LARP / LarpCity**, and **Victory / Bogdy (via AmericasLauncher)** with one-click update support.
-- **Check** — verifies VISE, Custom Radio plugin, `logo.png`, `radio.ini`, `playlist.json`, `music/`, and the companion script.
-- **Repair** — re-downloads or restores any missing/corrupted files without deleting existing tracks.
-- **Uninstall** — removes only Covenant files (restores `radio.ini.bak` if present) without touching the game or other mods.
-- **Discord Rich Presence** — displays **Playing Grand Theft Auto VI** with a large GTA 6 logo (`gta6_logo`), small Covenant badge (`covenant_logo`), and live Spotify track title (or radio status when idle). Upload both PNGs under **Discord Developer Portal → Rich Presence → Art Assets**.
-- **Game lifecycle automation** — optionally waits hidden at Windows startup (`--watch`), auto-minimizes when GTA 6 starts, auto-closes when GTA 6 exits, and checks for updates silently on startup.
+### GitHub Actions
+Push a tag like `v1.0.1` and `.github/workflows/build-covenant-exe.yml` will automatically compile and attach **`CovenantSetup.exe`** to the release.
 
-## Playback Defaults
-- Station: **Covenant**
-- Pause on vehicle exit: **Enabled**
-- Resume from exact position: **Enabled**
-- Fade duration: **450 ms**
-- Spatial muffling outside vehicle: **Enabled**
-- Radio menu hotkey: **Ctrl + Shift + K**
+## Notes
+
+- **Windows Firewall** may ask once for local network access so Phone Passenger Mode can work on your Wi-Fi.
+- For **Discord Rich Presence**, upload `gta6_logo` (512×512 PNG with ~18% transparent padding to avoid cropping) and optionally `covenant_logo` under **Discord Developer Portal → Rich Presence → Art Assets**.
