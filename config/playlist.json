@@ -1,0 +1,10 @@
+{
+  "stationName": "Covenant",
+  "stationSubtitle": "Lokalna muzika",
+  "logoFile": "logo.png",
+  "pauseOnVehicleExit": true,
+  "resumeExactPosition": true,
+  "fadeDurationMs": 450,
+  "spatialMuffling": true,
+  "tracks": []
+}

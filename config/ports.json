@@ -1,0 +1,125 @@
+{
+  "version": "1.0.0",
+  "ports": [
+    {
+      "id": "victory-bogdy",
+      "name": "Victory / Bogdy",
+      "shortName": "Bogdy",
+      "enabledByDefault": true,
+      "executables": [
+        "victory.exe",
+        "VIctory-Bogdy-Launcher.exe",
+        "victory-amd.exe",
+        "victory-nvidia.exe",
+        "bogdy.exe"
+      ],
+      "gameExecutable": "game_scarlett_master.exe",
+      "searchPaths": [
+        "%LOCALAPPDATA%\\AmericasLauncher\\sources\\victory-bogdy",
+        "%LOCALAPPDATA%\\VictoryBogdy",
+        "D:\\Tools\\VIctoryBogdy",
+        "C:\\Tools\\VIctoryBogdy",
+        "C:\\VIctoryBogdy",
+        "D:\\VIctoryBogdy",
+        "C:\\Games\\VIctoryBogdy",
+        "D:\\Games\\VIctoryBogdy",
+        "C:\\Games\\Victory",
+        "D:\\Games\\Victory",
+        "%USERPROFILE%\\Desktop\\VIctoryBogdy"
+      ],
+      "pluginSubPath": "plugins\\gta6-custom-radio",
+      "altPluginSubPath": "vicemods\\plugins\\vicemods\\vise-menu\\vise\\plugins\\gta6-custom-radio",
+      "viseFiles": [
+        "xinput1_4.dll",
+        "vise_core.dll"
+      ]
+    },
+    {
+      "id": "vodka",
+      "name": "VODKA",
+      "shortName": "VODKA",
+      "enabledByDefault": true,
+      "executables": [
+        "vodka.exe",
+        "VODKA-Launcher.exe",
+        "VodkaRunner.exe",
+        "vodka-amd.exe"
+      ],
+      "gameExecutable": "game_scarlett_master.exe",
+      "searchPaths": [
+        "%LOCALAPPDATA%\\AmericasLauncher\\sources\\vodka",
+        "%LOCALAPPDATA%\\Programs\\VODKA",
+        "%LOCALAPPDATA%\\VODKA",
+        "C:\\Games\\VODKA",
+        "D:\\Games\\VODKA",
+        "C:\\VODKA",
+        "D:\\VODKA",
+        "%USERPROFILE%\\Downloads\\VODKA"
+      ],
+      "pluginSubPath": "plugins\\gta6-custom-radio",
+      "altPluginSubPath": "vicemods\\plugins\\vicemods\\vise-menu\\vise\\plugins\\gta6-custom-radio",
+      "viseFiles": [
+        "xinput1_4.dll",
+        "vise_core.dll"
+      ]
+    },
+    {
+      "id": "larp-amd",
+      "name": "LARP AMD",
+      "shortName": "LARP AMD",
+      "enabledByDefault": true,
+      "executables": [
+        "larp-amd.exe",
+        "LarpAMD.exe",
+        "larp.exe"
+      ],
+      "gameExecutable": "game_scarlett_master.exe",
+      "searchPaths": [
+        "%LOCALAPPDATA%\\AmericasLauncher\\sources\\larp-amd",
+        "%LOCALAPPDATA%\\CNF-Larp-Community\\bin",
+        "%LOCALAPPDATA%\\CNF-Larp-Community",
+        "C:\\Games\\larp-amd",
+        "D:\\Games\\larp-amd",
+        "C:\\Games\\LARP-AMD",
+        "D:\\Games\\LARP-AMD",
+        "C:\\G6\\larp-amd"
+      ],
+      "pluginSubPath": "plugins\\gta6-custom-radio",
+      "altPluginSubPath": "vicemods\\plugins\\vicemods\\vise-menu\\vise\\plugins\\gta6-custom-radio",
+      "viseFiles": [
+        "xinput1_4.dll",
+        "vise_core.dll"
+      ]
+    },
+    {
+      "id": "larp-city",
+      "name": "LARP / LarpCity",
+      "shortName": "LarpCity",
+      "enabledByDefault": true,
+      "executables": [
+        "larp.exe",
+        "LarpCity.exe",
+        "larpcity-launcher.exe"
+      ],
+      "gameExecutable": "game_scarlett_master.exe",
+      "searchPaths": [
+        "%LOCALAPPDATA%\\AmericasLauncher\\sources\\larpcity",
+        "%LOCALAPPDATA%\\AmericasLauncher\\sources\\larp",
+        "%LOCALAPPDATA%\\CNF-Larp-Community\\bin",
+        "%LOCALAPPDATA%\\CNF-Larp-Community",
+        "C:\\Games\\larp",
+        "D:\\Games\\larp",
+        "C:\\Games\\LarpCity",
+        "D:\\Games\\LarpCity",
+        "C:\\G6",
+        "D:\\G6"
+      ],
+      "pluginSubPath": "plugins\\gta6-custom-radio",
+      "altPluginSubPath": "vicemods\\plugins\\vicemods\\vise-menu\\vise\\plugins\\gta6-custom-radio",
+      "viseFiles": [
+        "xinput1_4.dll",
+        "vise_core.dll"
+      ]
+    }
+  ]
+}
