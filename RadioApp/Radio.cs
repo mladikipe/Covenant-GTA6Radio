@@ -636,7 +636,7 @@ namespace Covenant {
      activity.Text="Downloading Covenant Radio...";
      var bytes=await item.Download(ProgressFor("Covenant Radio"));
      var folder=Path.Combine(home,"Updates");Directory.CreateDirectory(folder);
-     var file=Path.Combine(folder,"Radio-"+item.Version+".exe");
+     var file=Path.Combine(folder,"CovenantRadioSetup.exe");
      PutInstaller(file,bytes,item);
      var proc=System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(file,"--upgrade "+System.Diagnostics.Process.GetCurrentProcess().Id){UseShellExecute=false});
      if(proc==null)throw new IOException("Setup could not start.");

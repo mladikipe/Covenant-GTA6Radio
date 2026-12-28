@@ -62,6 +62,7 @@ namespace Covenant {
             public int size{get;set;}
         }
         internal static HttpClient Client() {
+            System.Net.ServicePointManager.SecurityProtocol=System.Net.SecurityProtocolType.Tls12;
             var http=new HttpClient{Timeout=TimeSpan.FromSeconds(25),MaxResponseContentBufferSize=4194304};
             http.DefaultRequestHeaders.UserAgent.ParseAdd("CovenantRadio/"+Current);
             return http;
