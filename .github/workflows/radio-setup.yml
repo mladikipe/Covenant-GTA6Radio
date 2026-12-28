@@ -2,7 +2,7 @@ name: Publish standalone radio installer
 on:
   push:
     branches: [main]
-    paths: ['downloads/CovenantRadioSetup.exe']
+    paths: ['downloads/CovenantRadioSetup.exe', 'downloads/gta6-custom-radio.asi']
   workflow_dispatch:
 permissions:
   contents: write
@@ -18,5 +18,6 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          echo "ab26bfd90ae224ddd49bf2e68a3352c298cea4c6201da2e79df524a1e95ad6e2  downloads/CovenantRadioSetup.exe" | sha256sum -c -
-          gh release create radio-v1.1.0 downloads/CovenantRadioSetup.exe --target "$GITHUB_SHA" --title "Covenant Radio 1.1.0 for Windows" --latest=false --notes "Standalone desktop station manager for Windows x64. No Covenant Games installation needed. Game plugins are separate. See README for installation and checksum."
+          echo "3a0132ee68111a9f111f31c96020c423f438cef66fa969127faa474125b8d148  downloads/CovenantRadioSetup.exe" | sha256sum -c -
+          echo "fc685941fb483f8d4bbc2ded38d74e2bdb2e31b09d35fa21a97edf1a0ea93e50  downloads/gta6-custom-radio.asi" | sha256sum -c -
+          gh release create radio-v1.1.1 downloads/CovenantRadioSetup.exe downloads/gta6-custom-radio.asi --target "$GITHUB_SHA" --title "Covenant Radio 1.1.1 for Windows" --latest=true --notes "Standalone desktop station manager for Windows x64. No Covenant Games installation needed. Download only CovenantRadioSetup.exe. After setting up your station, close GTA VI and choose Files > Install Glass Beta. The app downloads and verifies the plugin automatically. See README for installation and checksum."
