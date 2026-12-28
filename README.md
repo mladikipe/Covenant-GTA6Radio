@@ -2,17 +2,17 @@
 
 Custom radio station manager for **Grand Theft Auto VI** PC ports — with one-click installation, a quick overlay menu, **Phone Passenger Mode**, **Discord Rich Presence**, and automatic **Volume Mixer** protection.
 
-## Download
+## Standalone Covenant Radio
 
-**[Download Covenant Radio for Windows x64](https://github.com/mladikipe/Covenant-GTA6Radio/releases/download/radio-v1.1.1/CovenantRadioSetup.exe)**
+**[Download CovenantRadioSetup.exe for Windows x64](https://github.com/mladikipe/Covenant-GTA6Radio/releases/latest/download/CovenantRadioSetup.exe)**
 
-The standalone radio from Covenant Games runs in its own window. Set up your station, save playlists, preview local tracks and adjust your mix. No Covenant Games installation is required. This edition leaves out the Atlas phone tab and launcher integration.
+Run setup once, including if you have 1.1.1 or older. Version 1.2.0 and later checks GitHub on startup. Open **Updates** for release notes, manual checks or to turn off automatic checking. Choose **Update now** to download, verify and restart. Apply unsaved station changes first.
 
-Open **Ports** to select your installed game, then use **Install plugins** if needed. Setup does not include the game, music or in-game plugins. Apply your station, then close GTA VI and choose **Files > Install Glass Beta**. Confirm the game folder to download Glass 0.12.58 from GitHub. Covenant verifies the plugin and backs up the previous one automatically. Start GTA VI and press **Ctrl + Shift + K** to open Glass. Run setup again to uninstall the desktop radio.
+Use **Ports** to select GTA VI, install the required plugins, and apply your station. Close GTA VI before choosing **Install Glass Beta** or **Update Glass**. The previous plugin is backed up automatically. Press **Ctrl + Shift + K** in game.
 
-Requires Windows x64 with .NET Framework 4.8. The installer is unsigned.
+The radio runs independently of Covenant Games. This edition leaves out the Atlas phone tab and launcher integration. Requires Windows x64 and .NET Framework 4.8. The installer is unsigned. Run setup again to uninstall.
 
-SHA-256 for version 1.1.1 is `3a0132ee68111a9f111f31c96020c423f438cef66fa969127faa474125b8d148`.
+[Standalone source and release instructions](RadioApp/BUILD.md)
 
 ### Original installer
 

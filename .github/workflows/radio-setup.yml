@@ -1,23 +1,70 @@
-name: Publish standalone radio installer
+name: Publish Covenant Radio
 on:
   push:
     branches: [main]
-    paths: ['downloads/CovenantRadioSetup.exe', 'downloads/gta6-custom-radio.asi']
+    paths: ['RadioApp/Version.txt', 'RadioApp/GlassVersion.txt']
   workflow_dispatch:
+    inputs:
+      component:
+        description: Component to publish
+        type: choice
+        options: [radio, glass]
+        default: radio
 permissions:
-  contents: write
+  contents: read
+concurrency:
+  group: radio-publish
+  cancel-in-progress: false
 jobs:
-  publish:
-    runs-on: ubuntu-latest
+  build:
+    if: github.ref == 'refs/heads/main'
+    runs-on: windows-2022
+    permissions:
+      contents: write
     steps:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-          sparse-checkout: downloads
-      - name: Verify and publish Windows installer
+          fetch-depth: 0
+      - name: Choose release
+        shell: pwsh
+        id: release
+        env:
+          REQUEST: ${{ inputs.component }}
+          BEFORE: ${{ github.event.before }}
+        run: |
+          $radio=(Get-Content RadioApp/Version.txt -Raw).Trim()
+          $glass=(Get-Content RadioApp/GlassVersion.txt -Raw).Trim()
+          if($radio -notmatch '^\d+\.\d+\.\d+$' -or $glass -notmatch '^\d+\.\d+\.\d+$'){throw 'Invalid version'}
+          $component=$env:REQUEST
+          if(!$component){
+            $changes=git diff --name-only "$env:BEFORE" "$env:GITHUB_SHA" -- RadioApp/Version.txt RadioApp/GlassVersion.txt
+            if($LASTEXITCODE){throw 'Could not determine version changes'}
+            $component=if($changes -contains 'RadioApp/Version.txt'){'radio'}else{'glass'}
+          }
+          "component=$component" >> $env:GITHUB_OUTPUT
+          "radio=$radio" >> $env:GITHUB_OUTPUT
+          "glass=$glass" >> $env:GITHUB_OUTPUT
+          "Glass version: $glass`n`n$(Get-Content RadioApp/ReleaseNotes.txt -Raw)" | Set-Content notes.txt -Encoding utf8
+      - name: Build and test Windows app
+        if: steps.release.outputs.component == 'radio'
+        shell: pwsh
+        run: |
+          ./RadioApp/Build.ps1
+          & "$env:GITHUB_WORKSPACE/RadioApp/Test/Check.ps1"
+      - name: Create release
+        shell: pwsh
         env:
           GH_TOKEN: ${{ github.token }}
+          COMPONENT: ${{ steps.release.outputs.component }}
+          RADIO: ${{ steps.release.outputs.radio }}
+          GLASS: ${{ steps.release.outputs.glass }}
         run: |
-          echo "3a0132ee68111a9f111f31c96020c423f438cef66fa969127faa474125b8d148  downloads/CovenantRadioSetup.exe" | sha256sum -c -
-          echo "fc685941fb483f8d4bbc2ded38d74e2bdb2e31b09d35fa21a97edf1a0ea93e50  downloads/gta6-custom-radio.asi" | sha256sum -c -
-          gh release create radio-v1.1.1 downloads/CovenantRadioSetup.exe downloads/gta6-custom-radio.asi --target "$GITHUB_SHA" --title "Covenant Radio 1.1.1 for Windows" --latest=true --notes "Standalone desktop station manager for Windows x64. No Covenant Games installation needed. Download only CovenantRadioSetup.exe. After setting up your station, close GTA VI and choose Files > Install Glass Beta. The app downloads and verifies the plugin automatically. See README for installation and checksum."
+          $file='downloads/gta6-custom-radio.asi'
+          $length=(Get-Item $file).Length
+          if($length -lt 1 -or $length -gt 4194304){throw 'Invalid Glass package size'}
+          if($env:COMPONENT -eq 'radio'){
+            gh release create "radio-v$env:RADIO" RadioApp/CovenantRadioSetup.exe $file --target "$env:GITHUB_SHA" --title "Covenant Radio $env:RADIO for Windows" --latest=true --notes-file notes.txt
+          }else{
+            gh release create "glass-v$env:GLASS" $file --target "$env:GITHUB_SHA" --title "Glass Beta $env:GLASS" --latest=false --notes-file notes.txt
+          }

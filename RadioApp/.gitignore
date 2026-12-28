@@ -1,0 +1,7 @@
+/*.exe
+/*.png
+/*.g.cs
+/Fonts/
+/Test/*
+!/Test/Check.cs
+!/Test/Check.ps1

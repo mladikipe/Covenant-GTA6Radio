@@ -1,0 +1,4 @@
+Automatic checks at startup with a new Updates screen and release notes.
+Update Radio in one click with verified downloads, progress and automatic restart.
+Check and update Glass Beta separately while keeping your station settings and music.
+Coming from 1.1.1 or earlier? Run CovenantRadioSetup.exe once to enable in-app updates.
