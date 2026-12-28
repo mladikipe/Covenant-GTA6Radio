@@ -4,7 +4,19 @@ Custom radio station manager for **Grand Theft Auto VI** PC ports — with one-c
 
 ## Download
 
-Get the latest installer from the **[Releases page](https://github.com/mladikipe/Covenant-GTA6Radio/releases/latest)** — just download and run **`CovenantSetup.exe`**.
+**[Download Covenant Radio for Windows x64](https://github.com/mladikipe/Covenant-GTA6Radio/raw/main/downloads/CovenantRadioSetup.exe)**
+
+The standalone radio from Covenant Games runs in its own window. Set up your station, save playlists, preview local tracks and adjust your mix. No Covenant Games installation is required. This edition leaves out the Atlas phone tab and launcher integration.
+
+Open **Ports** to select your installed game, then use **Install plugins** if needed. Setup does not include the game, music or in-game plugins. The Glass option requires a separate compatible plugin file. Run setup again to uninstall the desktop radio.
+
+Requires Windows x64 with .NET Framework 4.8. The installer is unsigned.
+
+SHA-256 for version 1.1.0 is `ab26bfd90ae224ddd49bf2e68a3352c298cea4c6201da2e79df524a1e95ad6e2`.
+
+### Original installer
+
+Get the original installer from the **[Releases page](https://github.com/mladikipe/Covenant-GTA6Radio/releases/tag/v1.0.0)** — just download and run **`CovenantSetup.exe`**.
 
 ## Supported PC Ports
 
