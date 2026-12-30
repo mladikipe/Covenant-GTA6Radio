@@ -1,5 +1,5 @@
 {
-  "version": "1.0.0",
+  "version": "1.3.0",
   "ports": [
     {
       "id": "victory-bogdy",
@@ -10,7 +10,8 @@
         "victory.exe",
         "victory-amd.exe",
         "victory-intel.exe",
-        "victory-nvidia.exe"
+        "victory-nvidia.exe",
+        "bogdy.exe"
       ],
       "searchPaths": [
         "%LOCALAPPDATA%\\AmericasLauncher\\sources\\victory-bogdy",
@@ -42,7 +43,9 @@
         "VodkaRunner.exe",
         "vodka-amd.exe",
         "vodka-rdna.exe",
-        "vodka-znver5.exe"
+        "vodka-znver5.exe",
+        "vodka-nvidia.exe",
+        "vodka-intel.exe"
       ],
       "searchPaths": [
         "%LOCALAPPDATA%\\AmericasLauncher\\sources\\vodka",
@@ -69,7 +72,9 @@
       "executables": [
         "larp-amd.exe",
         "LarpAMD.exe",
-        "larp.exe"
+        "larp.exe",
+        "CNF-Larp-AMD.exe",
+        "larp_amd.exe"
       ],
       "searchPaths": [
         "%LOCALAPPDATA%\\AmericasLauncher\\sources\\larp-amd",
@@ -95,7 +100,10 @@
       "enabledByDefault": true,
       "executables": [
         "larp.exe",
-        "LarpCity.exe"
+        "LarpCity.exe",
+        "cnf-larp.exe",
+        "larp-city.exe",
+        "larp-nvidia.exe"
       ],
       "searchPaths": [
         "%LOCALAPPDATA%\\AmericasLauncher\\sources\\larpcity",
@@ -108,6 +116,105 @@
         "D:\\Games\\LarpCity",
         "C:\\G6",
         "D:\\G6"
+      ],
+      "pluginSubPath": "plugins\\gta6-custom-radio",
+      "altPluginSubPath": "vicemods\\plugins\\vicemods\\vise-menu\\vise\\plugins\\gta6-custom-radio",
+      "viseFiles": [
+        "xinput1_4.dll",
+        "vise_core.dll"
+      ]
+    },
+    {
+      "id": "tequila",
+      "name": "Tequila",
+      "shortName": "Tequila",
+      "enabledByDefault": true,
+      "executables": [
+        "tequila.exe",
+        "tequila-amd.exe",
+        "tequila-rdna.exe"
+      ],
+      "searchPaths": [
+        "%LOCALAPPDATA%\\tequila",
+        "%LOCALAPPDATA%\\AmericasLauncher\\sources\\tequila",
+        "%LOCALAPPDATA%\\app.tequila.launcher"
+      ],
+      "pluginSubPath": "plugins\\gta6-custom-radio",
+      "altPluginSubPath": "vicemods\\plugins\\vicemods\\vise-menu\\vise\\plugins\\gta6-custom-radio",
+      "viseFiles": [
+        "xinput1_4.dll",
+        "vise_core.dll"
+      ]
+    },
+    {
+      "id": "darner",
+      "name": "Darner",
+      "shortName": "Darner",
+      "enabledByDefault": true,
+      "executables": [
+        "darner.exe"
+      ],
+      "searchPaths": [
+        "%LOCALAPPDATA%\\darner",
+        "%LOCALAPPDATA%\\AmericasLauncher\\sources\\darner"
+      ],
+      "pluginSubPath": "plugins\\gta6-custom-radio",
+      "altPluginSubPath": "vicemods\\plugins\\vicemods\\vise-menu\\vise\\plugins\\gta6-custom-radio",
+      "viseFiles": [
+        "xinput1_4.dll",
+        "vise_core.dll"
+      ]
+    },
+    {
+      "id": "cointosser",
+      "name": "CoinTosser",
+      "shortName": "CoinTosser",
+      "enabledByDefault": true,
+      "executables": [
+        "CoinTosser.exe"
+      ],
+      "searchPaths": [
+        "%LOCALAPPDATA%\\cointosser",
+        "%LOCALAPPDATA%\\AmericasLauncher\\sources\\cointosser"
+      ],
+      "pluginSubPath": "plugins\\gta6-custom-radio",
+      "altPluginSubPath": "vicemods\\plugins\\vicemods\\vise-menu\\vise\\plugins\\gta6-custom-radio",
+      "viseFiles": [
+        "xinput1_4.dll",
+        "vise_core.dll"
+      ]
+    },
+    {
+      "id": "larpsandwich",
+      "name": "LarpSandwich",
+      "shortName": "LarpSandwich",
+      "enabledByDefault": true,
+      "executables": [
+        "larpsandwich.exe",
+        "LarpSandwich_Native.exe"
+      ],
+      "searchPaths": [
+        "%LOCALAPPDATA%\\larpsandwich",
+        "%LOCALAPPDATA%\\AmericasLauncher\\sources\\larpsandwich"
+      ],
+      "pluginSubPath": "plugins\\gta6-custom-radio",
+      "altPluginSubPath": "vicemods\\plugins\\vicemods\\vise-menu\\vise\\plugins\\gta6-custom-radio",
+      "viseFiles": [
+        "xinput1_4.dll",
+        "vise_core.dll"
+      ]
+    },
+    {
+      "id": "fidelity-hustler",
+      "name": "Fidelity Hustler",
+      "shortName": "Fidelity Hustler",
+      "enabledByDefault": true,
+      "executables": [
+        "fidelity-hustler.exe"
+      ],
+      "searchPaths": [
+        "%LOCALAPPDATA%\\fidelity-hustler",
+        "%LOCALAPPDATA%\\AmericasLauncher\\sources\\fidelity-hustler"
       ],
       "pluginSubPath": "plugins\\gta6-custom-radio",
       "altPluginSubPath": "vicemods\\plugins\\vicemods\\vise-menu\\vise\\plugins\\gta6-custom-radio",

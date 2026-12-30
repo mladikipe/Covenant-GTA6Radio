@@ -17,7 +17,38 @@ class Check {
  var feed=UpdatesFeed.Parse(json);
  if(feed.Radio.Version!=new Version(2,0,0)||feed.Radio.Matches(new byte[123])||feed.Radio.Matches(new byte[122]))throw new Exception("Invalid feed accepted");
  Console.WriteLine("PASS: foreign hosts, missing digests, prereleases, corruption and truncation rejected");
- if(args.Length==0)return;
+ if(args.Contains("fresh")){
+   var fresh=Directory.CreateDirectory(Path.Combine(root,"v3.4.1")).FullName;
+   File.WriteAllText(Path.Combine(fresh,"victory.exe"),"fixture");
+   RadioInstaller.InstallStation(fresh,Console.WriteLine).GetAwaiter().GetResult();
+   if(!RadioInstaller.Ready(fresh)||!RadioInstaller.BundledGlass(fresh))throw new Exception("Fresh install failed");
+   Console.WriteLine("PASS fresh packages in fixture");return;
+ }
+ if(args.Length==0){
+   foreach(var port in RadioInstaller.Ports){
+     var build=Directory.CreateDirectory(Path.Combine(root,port.Executables[0]+"-folder")).FullName;
+     File.WriteAllText(Path.Combine(build,port.Executables[0]),"dummy");
+     if(RadioInstaller.Detect(build)!=port)throw new Exception("Detection failed "+port.Name);
+   }
+   Console.WriteLine("PASS all "+RadioInstaller.Ports.Length+" profiles");
+
+   File.WriteAllText(Path.Combine(dir,"Soloist.Native.exe"),"fixture");
+   var native=Directory.CreateDirectory(Path.Combine(root,"native")).FullName;
+   File.WriteAllText(Path.Combine(native,"victory-amd.exe"),"fixture");
+   if(RadioInstaller.PortRoot(native)!=root)throw new Exception("Port root mismatch");
+   if(RadioInstaller.BundledGlass(root))throw new Exception("False Glass detection");
+   RadioInstaller.InstallStation(root,Console.WriteLine).GetAwaiter().GetResult();
+   RadioInstaller.InstallStation(root,Console.WriteLine).GetAwaiter().GetResult();
+   if(!RadioInstaller.BundledGlass(root)||RadioInstaller.GlassVersion(root)!=new Version(0,12,65)||
+      File.ReadAllText(Directory.GetFiles(Path.Combine(root,"plugins"),"*.bak").Single())!="original"||
+      File.ReadAllText(Path.Combine(dir,"radio.ini"))!="original")throw new Exception("Local upgrade failed");
+   File.WriteAllText(Path.Combine(dir,"radio.log"),"custom-radio: session started\nCovenant Glass 0.12.65 loaded");
+   if(!RadioInstaller.GlassStatus(root).Contains("loaded in last"))throw new Exception("Session log not recognized");
+   File.AppendAllText(Path.Combine(dir,"radio.log"),"\ncustom-radio: session started");
+   if(RadioInstaller.GlassStatus(root).Contains("loaded in last"))throw new Exception("Stale log accepted");
+   Console.WriteLine("PASS: offline Glass 0.12.65, existing settings, original backup, repeat install");
+   return;
+ }
  feed=UpdatesFeed.Check().GetAwaiter().GetResult();
  if(feed.Radio.Version!=UpdatesFeed.Current||feed.Glass==null)throw new Exception("Release unavailable");
  var setup=feed.Radio.Download(null).GetAwaiter().GetResult();

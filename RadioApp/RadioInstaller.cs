@@ -74,23 +74,39 @@ public static class RadioInstaller
             return System.Text.RegularExpressions.Regex.IsMatch(root,@"(?i)larp[-_ ]?amd|amd[-_ ]?larp")?Ports[2]:Ports[3];
         return Ports.FirstOrDefault(p=>p.Matches(root));
     }
-    public static IEnumerable<string> Discover(){
+    public static IEnumerable<string> Discover()=>ScanFolders().Distinct(StringComparer.OrdinalIgnoreCase);
+    static IEnumerable<string> ScanFolders(){
         var local=Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
         var roots=new HashSet<string>(Ports.SelectMany(p=>p.SearchPaths).Select(Environment.ExpandEnvironmentVariables),StringComparer.OrdinalIgnoreCase);
         foreach(var parent in new[]{local,Path.Combine(local,"Programs"),Path.Combine(local,"AmericasLauncher","sources")})
             foreach(var d in Children(parent))
-                if(System.Text.RegularExpressions.Regex.IsMatch(Path.GetFileName(d),@"(?i)victory|bogdy|larp|vodka|cnf"))roots.Add(d);
+                if(System.Text.RegularExpressions.Regex.IsMatch(Path.GetFileName(d),@"(?i)victory|bogdy|larp|vodka|cnf|tequila|darner|cointosser|fidelity"))roots.Add(d);
         roots.Add(Path.Combine(local,"Covenant","Ports"));
+        foreach(var drive in DriveInfo.GetDrives().Where(x=>x.DriveType==DriveType.Fixed))
+            foreach(var folder in new[]{"Games","Tools",@"SteamLibrary\steamapps\common"}){
+                var parent=Path.Combine(drive.Name,folder);
+                foreach(var d in Children(parent))
+                    if(System.Text.RegularExpressions.Regex.IsMatch(Path.GetFileName(d),@"(?i)victory|bogdy|larp|vodka|cnf|tequila|darner|cointosser|fidelity|gta[ _-]?(vi|6)|grand theft auto vi"))roots.Add(d);
+            }
+        foreach(var brand in new[]{"app.skuza.vodka","app.tequila.launcher"}){
+            try{
+                var config=Path.Combine(local,brand,"launcher-config.json");
+                if(!File.Exists(config)||new FileInfo(config).Length>1048576)continue;
+                var map=new JavaScriptSerializer().Deserialize<Dictionary<string,object>>(File.ReadAllText(config));
+                if(map.TryGetValue("paths",out var paths)&&paths is Dictionary<string,object> fields&&fields.TryGetValue("larpExe",out var value)&&value is string exe&&
+                    System.Text.RegularExpressions.Regex.IsMatch(exe,@"^[A-Za-z]:\\")&&File.Exists(exe))roots.Add(Path.GetDirectoryName(exe));
+            }catch(Exception){}
+        }
         var seen=new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         var queue=new Queue<Tuple<string,int>>(roots.Where(Directory.Exists).Select(x=>Tuple.Create(x,0)));
         while(queue.Count>0 && seen.Count<3000){
             var next=queue.Dequeue();var root=next.Item1;
             if(!seen.Add(root))continue;
-            if(Detect(root)!=null)yield return root;
+            if(Detect(root)!=null)yield return PortRoot(root);
             if(next.Item2>=5)continue;
             foreach(var dir in Children(root).Take(120)){
                 var name=Path.GetFileName(dir);
-                if(next.Item2>0&&!System.Text.RegularExpressions.Regex.IsMatch(name,@"(?i)^(launcher|versions?|bin|target|release|builds?|current|runner|win64|x64|ports?|dist|v?\d.*|.*(victory|larp|vodka|bogdy|cnf).*)$"))continue;
+                if(next.Item2>0&&!System.Text.RegularExpressions.Regex.IsMatch(name,@"(?i)^(launcher|native|sources|versions?|bin|target|release|builds?|current|runner|win64|x64|ports?|dist|v?\d.*|.*(victory|larp|vodka|bogdy|cnf|tequila|darner|cointosser|fidelity).*)$"))continue;
                 queue.Enqueue(Tuple.Create(dir,next.Item2+1));
             }
         }
@@ -100,7 +116,7 @@ public static class RadioInstaller
         catch(IOException){return new string[0];}catch(UnauthorizedAccessException){return new string[0];}
     }
     public static Version FolderVersion(string path){
-        Version v;return Version.TryParse(Path.GetFileName(path).TrimStart('v','V'),out v)?v:new Version(0,0);
+        Version v;return Version.TryParse(Path.GetFileName(path).TrimStart('v','V').Split('-','+')[0],out v)?v:new Version(0,0);
     }
     static bool Present(string file)=>File.Exists(file)&&new FileInfo(file).Length>0;
     public static bool HasVise(string root,StationPort port)=>port.ViseFiles.Concat(new[]{"ViceHook.dll",@"plugins\vise-luau.asi"}).All(n=>Present(Path.Combine(root,n)));
@@ -109,7 +125,7 @@ public static class RadioInstaller
         using(var sha=System.Security.Cryptography.SHA256.Create())
         {
             var hash=BitConverter.ToString(sha.ComputeHash(bytes)).Replace("-","");
-            return hash==GlassDigest||installed&&(hash=="0C43CDA075D98E0FCE296BB9A7F2FC5A57A960301D668C414C98580CCB81C7C0"||hash=="56C5369FCD413EA4F4243DBAF90EC66105369B1C88B59B8B3A3C9D4DB3363104"||hash=="A856553F0BA00A50EDF388249B33B924C90E479621E3FB7D4C6EA473ECB324A1"||hash=="327900D5C6075D115DE2460E759AFCBD85470D3B7A53B34BD3F29C78E3ED889D"||
+            return hash==GlassDigest||installed&&(hash==LocalDigest||hash=="45DAD9A48EAF32C6A46E9330D61EB1BC2B592BB8CFA40F92F2182869C491A3FD"||hash=="FE21CB7C852515DC8FB07B9A98A6E240F9F5DF3E4FDADED79E6B2F5DAD3CEC39"||hash=="0C43CDA075D98E0FCE296BB9A7F2FC5A57A960301D668C414C98580CCB81C7C0"||hash=="56C5369FCD413EA4F4243DBAF90EC66105369B1C88B59B8B3A3C9D4DB3363104"||hash=="A856553F0BA00A50EDF388249B33B924C90E479621E3FB7D4C6EA473ECB324A1"||hash=="327900D5C6075D115DE2460E759AFCBD85470D3B7A53B34BD3F29C78E3ED889D"||
                 hash=="3AB48359C6682712BDCEE978880C0A82F463773A47A520C48E09ABE3B52C359E");
         }
     }
@@ -119,20 +135,131 @@ public static class RadioInstaller
         try{return Present(file)&&new FileInfo(file).Length<=4194304&&(GlassBytes(File.ReadAllBytes(file),true)||Receipt(file)!=null);}
         catch(IOException){return false;}catch(UnauthorizedAccessException){return false;}
     }
-    static string GlassTarget(string root){
-        var port=Detect(root)??throw new IOException("Select a supported game folder.");
-        var dir=ResolvePluginDirectory(root,port);
-        Guard(dir);
+    internal static string PortRoot(string path){
+        if(string.IsNullOrWhiteSpace(path))return path;
+        var root=Path.GetFullPath(path).TrimEnd(Path.DirectorySeparatorChar);
+        if(string.Equals(Path.GetFileName(root),"native",StringComparison.OrdinalIgnoreCase)){
+            var parent=Path.GetDirectoryName(root);
+            var port=Detect(parent);
+            if(port!=null&&port.Matches(root)&&!File.Exists(Path.Combine(root,"vise-bundle.json"))&&
+               !Present(Module(ResolvePluginDirectory(root,port))))return parent;
+        }
+        return root;
+    }
+    public static void RequireClosed(string root){
+        root=PortRoot(root);
+        var prefix=Path.GetFullPath(root).TrimEnd(Path.DirectorySeparatorChar)+Path.DirectorySeparatorChar;
+        var port=Detect(root)??throw new IOException("Choose an installed port.");
         foreach(var exe in port.Executables){
             foreach(var proc in System.Diagnostics.Process.GetProcessesByName(Path.GetFileNameWithoutExtension(exe))){
                 using(proc){
                     try{
-                        if(string.Equals(Path.GetDirectoryName(proc.MainModule.FileName),Path.GetFullPath(root).TrimEnd(Path.DirectorySeparatorChar),StringComparison.OrdinalIgnoreCase))
+                        if(proc.MainModule.FileName.StartsWith(prefix,StringComparison.OrdinalIgnoreCase))
                             throw new IOException("Close GTA VI before installing Radio Glass.");
                     }catch(InvalidOperationException){}catch(System.ComponentModel.Win32Exception){throw new IOException("Close GTA VI before installing Radio Glass.");}
                 }
             }
         }
+    }
+    const string LocalDigest="4EA9855791E0205D569DD91A940844B44DC20DCC197847BE912D54E113CAF1A6";
+    internal static bool LocalGlass(byte[] bytes){
+        using(var sha=System.Security.Cryptography.SHA256.Create())
+            return BitConverter.ToString(sha.ComputeHash(bytes)).Replace("-","")==LocalDigest;
+    }
+    public static bool BundledGlass(string root){
+        try{
+            var port=Detect(root);
+            if(port==null)return false;
+            var file=Module(ResolvePluginDirectory(root,port));
+            return Present(file)&&new FileInfo(file).Length<=4194304&&LocalGlass(File.ReadAllBytes(file));
+        }catch(IOException){return false;}catch(UnauthorizedAccessException){return false;}
+    }
+    const string Stock210="A5A327D77C8CBE08E84716C3C74E3B57AF80E1E57BA21DEB255D4BF24723E2FB";
+    static bool StockRadio210(string file){
+        if(!Present(file)||new FileInfo(file).Length!=2986496)return false;
+        using(var sha=SHA256.Create())using(var stream=File.OpenRead(file))
+            return BitConverter.ToString(sha.ComputeHash(stream)).Replace("-","")==Stock210;
+    }
+    public static string GlassStatus(string root){
+        try{
+            var port=Detect(root);
+            if(port==null)return "Select a port";
+            var dir=ResolvePluginDirectory(root,port);
+            var file=Module(dir);
+            if(!Present(file))return "Radio missing";
+            if(StockRadio210(file))return "Stock Radio 2.1.0 / no Glass";
+            if(!BundledGlass(root))return IsGlass(dir)?"Earlier Glass build":"Unrecognized plugin";
+            var log=Path.Combine(dir,"radio.log");
+            if(File.Exists(log)&&File.GetLastWriteTimeUtc(log)>=File.GetLastWriteTimeUtc(file)){
+                using(var stream=new FileStream(log,FileMode.Open,FileAccess.Read,FileShare.ReadWrite|FileShare.Delete)){
+                    stream.Position=Math.Max(0,stream.Length-524288);
+                    using(var reader=new StreamReader(stream)){
+                        string tail=reader.ReadToEnd();
+                        int session=tail.LastIndexOf("custom-radio: session started",StringComparison.Ordinal);
+                        if(session>=0&&tail.IndexOf("Covenant Glass 0.12.65 loaded",session,StringComparison.Ordinal)>=0)
+                            return "0.12.65 loaded in last session";
+                    }
+                }
+            }
+            return "0.12.65 installed";
+        }catch(IOException){return "File in use";}catch(UnauthorizedAccessException){return "Check folder access";}
+    }
+    internal static bool Ready(string root){
+        var port=Detect(root);
+        return port!=null&&HasVise(root,port)&&HasCustomRadioPlugin(root,port)&&GlassVersion(root)>=new Version(0,12,65)
+            &&Present(Path.Combine(ResolvePluginDirectory(root,port),"radio.ini"));
+    }
+    internal static async Task InstallStation(string root,Action<string> stage){
+        root=PortRoot(root);
+        var port=Detect(root)??throw new IOException("This game build is no longer available.");
+        RequireClosed(root);
+        var dir=ResolvePluginDirectory(root,port);
+        Guard(root);Guard(dir);
+        var existing=File.Exists(Path.Combine(dir,"radio.ini"))||File.Exists(Path.Combine(dir,"playlist.json"))||
+            File.Exists(Path.Combine(dir,"youtube.txt"))||File.Exists(Path.Combine(dir,"logo.png"))||Directory.Exists(Path.Combine(dir,"music"));
+        if(Ready(root))return;
+        if(Version.TryParse(Installed(root,1).TrimStart('v'),out var version)&&version>new Version(2,1,0))
+            throw new IOException("Keep your newer radio until a matching Glass version is available.");
+        var vise=HasVise(root,port);
+        var radio=HasCustomRadioPlugin(root,port);
+        stage("Checking dependencies");
+        var stock=radio?null:await Latest(1);
+        if(stock!=null&&stock.tag_name.TrimStart('v')!="2.1.0")throw new IOException("A matching Glass build is needed for the latest Custom Radio.");
+        if(!vise){
+            stage("Installing VISE");
+            await InstallPackage(root,0,null,await Latest(0));
+        }
+        if(!radio){
+            stage("Installing Custom Radio");
+            await InstallPackage(root,1,null,stock);
+        }
+        RequireClosed(root);
+        if(!existing){
+            stage("Creating your station");
+            Apply(root,new RadioInstallOptions(),"local",new string[0],"");
+        }
+        stage("Verifying Glass");
+        if(!Ready(root))SetupGlass(root);
+        if(!Ready(root))throw new IOException("Radio setup could not be verified. Check the game folder and retry.");
+    }
+    public static void SetupGlass(string root){
+        string file=GlassTarget(root);
+        if(GlassVersion(root)>new Version(0,12,65))throw new IOException("A newer Glass version is installed.");
+        string current=Installed(root,1);
+        if(Version.TryParse(current.TrimStart('v'),out var radio)&&radio>new Version(2,1,0))
+            throw new IOException("This port has a newer radio. Keep it until a matching Glass build is available.");
+        var bytes=Resource("CovenantGlass.asi");
+        if(!LocalGlass(bytes))throw new IOException("Glass verification failed. Reinstall Covenant.");
+        if(LocalGlass(File.ReadAllBytes(file)))return;
+        RequireClosed(root);
+        Put(file,bytes);
+        if(!LocalGlass(File.ReadAllBytes(file)))throw new IOException("Unable to verify installed Glass.");
+    }
+    static string GlassTarget(string root){
+        var port=Detect(root)??throw new IOException("Select a supported game folder.");
+        var dir=ResolvePluginDirectory(root,port);
+        Guard(dir);
+        RequireClosed(root);
         if(!HasVise(root,port)||!Present(Module(dir))||!Present(Path.Combine(dir,"radio.ini")))
             throw new IOException("Install VISE and Custom Radio, then apply your station first.");
         return Module(dir);
@@ -152,6 +279,7 @@ public static class RadioInstaller
         var file=Module(ResolvePluginDirectory(root,port));
         if(!Present(file)||new FileInfo(file).Length>4194304)return null;
         var bytes=File.ReadAllBytes(file);
+        if(LocalGlass(bytes))return new Version(0,12,65);
         if(GlassBytes(bytes))return new Version(0,12,58);
         return Receipt(file)??(GlassBytes(bytes,true)?new Version(0,0,0):null);
     }
@@ -175,11 +303,11 @@ public static class RadioInstaller
     public static bool HasCustomRadioPlugin(string portRoot, StationPort port)
     {
         string dir=ResolvePluginDirectory(portRoot,port);
-        return Present(Path.Combine(Path.GetDirectoryName(dir),"gta6-custom-radio.asi"))&&(Present(Path.Combine(dir,"Soloist.Native.exe"))||IsGlass(dir));
+        return Present(Path.Combine(Path.GetDirectoryName(dir),"gta6-custom-radio.asi"))&&(Present(Path.Combine(dir,"Soloist.Native.exe"))||IsGlass(dir)||StockRadio210(Module(dir)));
     }
     public static readonly string[] Repos={"letilav0/VISE","kunaiss/GTA-6-Custom-Radio-Station","","skuza-oss/vodka","github/iceboerg00--larp-amd","recklessfish/CNF-Larp","larpcity/larp","VGLALALA/vodka-rdna"};
     public static readonly string[] Components={"VISE","Custom Radio","Victory","VODKA","LARP AMD","CNF Larp","LarpCity","VODKA RDNA"};
-    public static int PortIndex(StationPort p)=>2+Array.IndexOf(Ports,p);
+    public static int PortIndex(StationPort p)=>Array.IndexOf(Ports,p)>=4?2:2+Array.IndexOf(Ports,p);
     public static int SourceIndex(string root){
         var i=PortIndex(Detect(root));
         if(i==3&& (File.Exists(Path.Combine(root,"vodka-rdna.exe"))||File.Exists(Path.Combine(root,"vodka-amd.exe"))||System.Text.RegularExpressions.Regex.IsMatch(root,"(?i)rdna|vodka[-_ ]?amd")))return 7;
@@ -202,6 +330,7 @@ public static class RadioInstaller
                 }
             }else if(i==1){
                 if(!HasCustomRadioPlugin(root,p))return "Missing";
+                if(BundledGlass(root)||StockRadio210(Module(ResolvePluginDirectory(root,p))))return "2.1.0";
                 foreach(var file in new[]{".covenant-radio-version","VERSION"}){
                     var path=Path.Combine(root,file);
                     if(File.Exists(path)&&new FileInfo(path).Length<120&&Version.TryParse(File.ReadAllText(path).Trim().TrimStart('v'),out var version))return version.ToString();
@@ -230,7 +359,7 @@ public static class RadioInstaller
         var required=new[]{"xinput1_4.dll","vise_core.dll","ViceHook.dll",@"plugins\vise-luau.asi",@"scripts\gta6_covenant_radio.lua"}.Select(n=>Path.Combine(root,n))
           .Concat(new[]{Path.Combine(Path.GetDirectoryName(dir),"gta6-custom-radio.asi")})
           .Concat(new[]{"Soloist.Native.exe","radio.ini","playlist.json","logo.png"}.Select(n=>Path.Combine(dir,n))).ToArray();
-        return IsGlass(dir)?required.Where(f=>Path.GetFileName(f)!="Soloist.Native.exe").ToArray():required;
+        return IsGlass(dir)||StockRadio210(Module(dir))?required.Where(f=>Path.GetFileName(f)!="Soloist.Native.exe").ToArray():required;
     }
     public static string Details(string root){
         var port=Detect(root);if(port==null)return "Select a supported installation first.";
@@ -298,6 +427,7 @@ public static class RadioInstaller
         return a==null||b==null?2:a.CompareTo(b);
     }
     public static void RemoveRadio(string root){
+        RequireClosed(root);
         var p=Detect(root)??throw new IOException("Choose a port.");
         string plugin=Path.Combine(Path.GetDirectoryName(ResolvePluginDirectory(root,p)),"gta6-custom-radio.asi");
         foreach(var file in new[]{plugin,Path.Combine(root,"scripts","gta6_covenant_radio.lua")}){
@@ -329,11 +459,24 @@ public static class RadioInstaller
             }
         }
     }
+    internal static void SaveArchive(string downloads,string name,byte[] bytes){
+        if(string.IsNullOrWhiteSpace(downloads))return;
+        Guard(downloads);Directory.CreateDirectory(downloads);
+        var file=Path.Combine(downloads,name);
+        if(File.Exists(file)&&(File.GetAttributes(file)&FileAttributes.ReparsePoint)!=0)throw new IOException("Choose a different ZIP folder.");
+        if(!File.Exists(file)||!File.ReadAllBytes(file).SequenceEqual(bytes))Put(file,bytes);
+    }
+    internal static string NewerBuild(string root,IEnumerable<string> installed){
+        var port=Detect(root);
+        if(port==null||FolderVersion(root).Major==0)return null;
+        return installed.Where(f=>Detect(f)==port&&string.Equals(Path.GetDirectoryName(root),Path.GetDirectoryName(f),StringComparison.OrdinalIgnoreCase)&&FolderVersion(f)>FolderVersion(root))
+            .OrderByDescending(FolderVersion).FirstOrDefault();
+    }
     public static async Task InstallPackage(string root,int index,string downloads,Release release,bool fresh=false){
         bool create=fresh&&(index==3||index==7)&&!Directory.Exists(root);
         if(fresh&&!create)throw new IOException("Choose an empty destination or update the installed port.");
         var port=create?Ports[1]:Detect(root)??throw new IOException("Select the GTA VI port directory.");
-        Guard(root);Guard(downloads);
+        Guard(root);if(index>=2||!string.IsNullOrWhiteSpace(downloads))Guard(downloads);
           if(index==1&&IsGlass(ResolvePluginDirectory(root,port)))throw new IOException("Radio Glass is installed. Restore your backup before switching to the stock plugin.");
         if(!create&&index>=2&& (index!=3&&index!=7||SourceIndex(root)!=index))throw new IOException("Use the port launcher for this build.");
         var asset=Package(release,index);
@@ -351,11 +494,8 @@ public static class RadioInstaller
             string digest=BitConverter.ToString(hash.ComputeHash(bytes)).Replace("-","");
             if(!digest.Equals(asset.digest.Substring(7),StringComparison.OrdinalIgnoreCase))throw new IOException("Release checksum mismatch.");
         }
-        Directory.CreateDirectory(downloads);
-        var archive=Path.Combine(downloads,asset.name);
-        if(File.Exists(archive)){
-            if(!File.ReadAllBytes(archive).SequenceEqual(bytes))Put(archive,bytes);
-        }else Put(archive,bytes);
+        // The installer reads verified bytes directly. No persistent copy unless explicitly requested.
+        SaveArchive(downloads,asset.name,bytes);
         if(!create&&index>=2&&Launcher(root,index)==null)return;
         var staging=Path.Combine(Path.GetTempPath(),"CovenantRadio-"+Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(staging);
@@ -384,7 +524,7 @@ public static class RadioInstaller
             }else File.WriteAllBytes(Path.Combine(staging,asset.name),bytes);
             var payload=UnwrapSingleRootDirectory(staging);
             if(Directory.Exists(Path.Combine(staging,"plugins"))||Directory.Exists(Path.Combine(staging,"vicemods")))payload=staging;
-            if(!create)BackupConfig(root);
+            if(!create){RequireClosed(root);BackupConfig(root);}
             if(index==0){
                 if(!HasVise(payload,port))throw new IOException("Unexpected VISE layout.");
                 CopyDirectoryRecursive(payload,root);

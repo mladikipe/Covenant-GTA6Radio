@@ -1,3 +1,9 @@
-Improved startup checks on Windows when the update service starts before the game plugin manager.
-Update Radio with download progress and automatic restart. Glass Beta can be updated separately.
-If you are on 1.1.1 or earlier, run CovenantRadioSetup.exe once to enable in-app updates.
+Covenant Radio 1.3.0 for Windows x64
+
+• Pick a detected game build on first launch. Install adds the missing VISE and Custom Radio packages and includes Glass 0.12.65. Close the game first.
+• Added Tequila, Darner, CoinTosser, LarpSandwich and Fidelity Hustler detection. Compatibility depends on your game build and VISE support.
+• A new studio layout with translucent controls, motion preferences and an animated playback display.
+• Phone opens a QR remote for your desktop preview queue. Use trusted Wi-Fi only. Disconnect from Phone to end the session.
+• Glass can reconnect media controls after the game replaces its window.
+
+Existing station settings and playlists are retained during onboarding. This unsigned installer is standalone. No Covenant Games installation is required.

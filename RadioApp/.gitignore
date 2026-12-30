@@ -2,6 +2,8 @@
 /*.png
 /*.g.cs
 /Fonts/
+/error.log
 /Test/*
 !/Test/Check.cs
 !/Test/Check.ps1
+/Assets/CovenantGlass.asi

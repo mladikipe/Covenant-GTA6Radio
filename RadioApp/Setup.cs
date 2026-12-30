@@ -41,11 +41,11 @@ class Setup:Window {
  using(var s=Resource("vice.png")){art.StreamSource=s;art.EndInit();}
  root.Children.Add(new Border{Height=108,Background=new ImageBrush(art){Stretch=Stretch.UniformToFill},Child=new TextBlock{Text=name,FontWeight=FontWeights.Bold,FontSize=30,Padding=new Thickness(26,0,0,0),VerticalAlignment=VerticalAlignment.Center}});
  var form=new StackPanel{Margin=new Thickness(26,20,26,24)};root.Children.Add(form);
- var msg=new TextBlock{Text="Set up your GTA VI station, manage playlists and preview your mix. Game plugins are installed separately from the radio window.",FontSize=15,TextWrapping=TextWrapping.Wrap,LineHeight=23,Foreground=Paint("#D7D4E1")};form.Children.Add(msg);
+ var msg=new TextBlock{Text="On first launch, choose your GTA VI build. Radio checks for updates and installs VISE, Custom Radio and Glass together.",FontSize=15,TextWrapping=TextWrapping.Wrap,LineHeight=23,Foreground=Paint("#D7D4E1")};form.Children.Add(msg);
  var desktop=new CheckBox{Content="Add a desktop shortcut",IsChecked=true,Foreground=Brushes.White,Margin=new Thickness(0,18,0,18),FontSize=14};form.Children.Add(desktop);
  var row=new StackPanel{Orientation=Orientation.Horizontal};form.Children.Add(row);
  void ActionButton(string label,Action action,bool primary=false){
- var button=new Button{Content=label,BorderThickness=new Thickness(0),FontWeight=FontWeights.SemiBold,Background=Paint(primary?"#FFCD82":"#292937"),Foreground=primary?Background:Brushes.White,Padding=new Thickness(18,10,18,10),Margin=new Thickness(0,0,9,0),FontSize=14};
+ var button=new Button{Content=label,BorderThickness=new Thickness(0),FontWeight=FontWeights.SemiBold,Background=Paint(primary?"#FFD4B1":"#292937"),Foreground=primary?Background:Brushes.White,Padding=new Thickness(18,10,18,10),Margin=new Thickness(0,0,9,0),FontSize=14};
  button.Click+=(o,e)=>{try{action();}catch(Exception ex){MessageBox.Show(this,ex.Message,"Close Covenant Radio and try again");}};row.Children.Add(button);}
  ActionButton(File.Exists(exe)?"Update and open":"Install and open",()=>{
  Extract(exe);Link(Environment.SpecialFolder.Programs,false);

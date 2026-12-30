@@ -2,6 +2,8 @@
 
 On Windows x64 with .NET Framework 4.8, PowerShell and a modern .NET SDK, run `./Build.ps1` here, then `./Test/Check.ps1`. Build produces CovenantRadio.exe and CovenantRadioSetup.exe. The test uses a disposable mock game folder. Use `./Test/Check.ps1 -Live` after publication to verify both public downloads.
 
+The build copies the pinned Glass module from the sibling downloads directory and checks its SHA-256. When updating Glass, update the pinned digest in Build.ps1 and RadioInstaller.cs, update the bundled version checks and tests, and include corresponding source with license notices in downloads.
+
 ## Publishing
 
 - For a desktop release, edit ReleaseNotes.txt and increase Version.txt (major.minor.patch). Push those changes together with your code to main. GitHub builds and tests the app, then publishes both files. The radio-v tag is derived from Version.txt.

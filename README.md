@@ -1,18 +1,30 @@
-# Covenant
+# Covenant Radio
 
-Custom radio station manager for **Grand Theft Auto VI** PC ports — with one-click installation, a quick overlay menu, **Phone Passenger Mode**, **Discord Rich Presence**, and automatic **Volume Mixer** protection.
+Manage your GTA VI custom station, install Glass and control your desktop listening queue from your phone.
 
 ## Standalone Covenant Radio
 
 **[Download CovenantRadioSetup.exe for Windows x64](https://github.com/mladikipe/Covenant-GTA6Radio/releases/latest/download/CovenantRadioSetup.exe)**
 
-Run setup once, including if you have 1.1.1 or older. Version 1.2.0 and later checks GitHub on startup. Open **Updates** for release notes, manual checks or to turn off automatic checking. Choose **Update now** to download, verify and restart. Apply unsaved station changes first.
+### Radio 1.3.0 for Windows
 
-Use **Ports** to select GTA VI, install the required plugins, and apply your station. Close GTA VI before choosing **Install Glass Beta** or **Update Glass**. The previous plugin is backed up automatically. Press **Ctrl + Shift + K** in game.
+1. Close GTA VI. Install the desktop app and open it. Setup checks for updates and scans common game folders on local drives.
+2. Select the build you actually use or browse to its folder. **Install** adds missing VISE and Custom Radio packages and verifies **Glass 0.12.65**. You can retry if a download fails. Existing stations keep their settings.
+3. Choose your station and music source. Select **Apply station**, launch the game and select Covenant on the radio wheel. Use **Ctrl + Shift + K** for the Glass panel.
 
-The radio runs independently of Covenant Games. This edition leaves out the Atlas phone tab and launcher integration. Requires Windows x64 and .NET Framework 4.8. The installer is unsigned. Run setup again to uninstall.
+**Phone** opens Passenger mode. Put the phone and PC on a trusted private Wi-Fi network, choose the PC address and start pairing. Scan the QR code to control the desktop preview queue, including seek and volume. The remote does not stream audio or steer in-game Spotify. Anyone with the code can see track names and control the queue. The connection uses local HTTP. Disconnect under Phone or close Radio to invalidate the code.
 
-[Standalone source and release instructions](RadioApp/BUILD.md)
+Open **Updates** for version checks and release notes. The standalone app requires Windows x64 and .NET Framework 4.8. The installer is unsigned. Run it again to uninstall. No Covenant Games installation is required.
+
+[Build instructions](RadioApp/BUILD.md) · [Glass 0.12.65 corresponding source and licenses](downloads/Glass-Source-0.12.65.zip) · [QRCoder license](RadioApp/Assets/QRCoder-LICENSE.txt)
+
+### Detected game builds
+
+Victory / Bogdy, VODKA, LARP AMD and LARP / LarpCity, plus Tequila, Darner, CoinTosser, LarpSandwich and Fidelity Hustler. Detection uses executable names. Verify the folder before installing. New profiles have been tested with fixture folders only. In-game compatibility depends on your build and the installed VISE version.
+
+## Legacy project
+
+The following documentation describes the original project. The current standalone installer and instructions are above.
 
 ### Original installer
 

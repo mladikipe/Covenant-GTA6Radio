@@ -23,6 +23,7 @@ namespace Covenant {
     if(size>=15)text.FontWeight=FontWeights.SemiBold;
     return text;
    }
+   Action pulse=null;
    var rootPanel=new StackPanel{UseLayoutRounding=true};
    var layout=new StackPanel();
    var subpage=new StackPanel{Visibility=Visibility.Collapsed};
@@ -45,7 +46,7 @@ namespace Covenant {
     scroll.ScrollToTop();if(UiMotion)Reveal(subpage,0,10,225);
    }
    var message=T("",13,gold);
-   var empty=T("No tracks yet\nDrop audio here or choose Add tracks",14,muted);
+   var empty=T("Your queue is empty\nDrop audio here or choose Add tracks",15,muted);
    empty.Foreground=muted;empty.VerticalAlignment=VerticalAlignment.Center;empty.Margin=new Thickness(0);empty.TextAlignment=TextAlignment.Center;empty.IsHitTestVisible=false;
    Button Small(string label,Action action,bool primary=false){
     var btn=Btn(label,action,primary);btn.FontFamily=radioFont;btn.FontSize=13;btn.FontWeight=FontWeights.SemiBold;btn.Height=40;
@@ -85,8 +86,20 @@ namespace Covenant {
    var sources=new[]{"local","spotify","youtube"};
    string source="local";
    var options=new System.Windows.Controls.Primitives.UniformGrid{Columns=2};
+   var switchLook=(ControlTemplate)System.Windows.Markup.XamlReader.Parse(@"<ControlTemplate xmlns='http://schemas.microsoft.com/winfx/2006/xaml/presentation' TargetType='CheckBox'>
+    <DockPanel Background='Transparent'>
+     <Border Name='track' Width='36' Height='21' CornerRadius='11' BorderBrush='#50FFFFFF' BorderThickness='1' Background='#44847F90' Margin='0,0,9,0'>
+      <Border Name='pin' CornerRadius='9' Height='15' Width='15' Background='#FFFDFB' HorizontalAlignment='Left' Margin='2'/>
+     </Border><TextBlock VerticalAlignment='Center' Text='{Binding Content, RelativeSource={RelativeSource TemplatedParent}}' Foreground='{TemplateBinding Foreground}' TextWrapping='Wrap'/>
+    </DockPanel>
+    <ControlTemplate.Triggers>
+     <Trigger Property='IsChecked' Value='True'><Setter TargetName='track' Property='Background' Value='#FFCAAB'/><Setter TargetName='pin' Property='Background' Value='#401A22'/><Setter TargetName='pin' Property='HorizontalAlignment' Value='Right'/></Trigger>
+     <Trigger Property='IsKeyboardFocused' Value='True'><Setter TargetName='track' Property='BorderBrush' Value='White'/></Trigger>
+     <Trigger Property='IsMouseOver' Value='True'><Setter TargetName='track' Property='BorderBrush' Value='#DEFFFFFF'/></Trigger>
+    </ControlTemplate.Triggers>
+   </ControlTemplate>");
    CheckBox Option(string title){
-    var c=new CheckBox{Foreground=white,Content=title,IsChecked=true,Margin=new Thickness(4,6,8,5)};options.Children.Add(c);return c;
+    var c=new CheckBox{Template=switchLook,Cursor=System.Windows.Input.Cursors.Hand,Foreground=white,Content=title,IsChecked=true,Margin=new Thickness(4,6,8,5)};options.Children.Add(c);return c;
    }
    var pause=Option("Pause on exit");var resume=Option("Remember position");var shuffle=Option("Start shuffled");shuffle.IsChecked=false;
    var muffle=Option("Muffle outside car");var loop=Option("Loop playlist");var normalize=Option("Normalize volume");
@@ -133,7 +146,7 @@ namespace Covenant {
     fallback.Volume=volume.Value;
    }
    volume.ValueChanged+=(s,e)=>Mix();
-   void Playing(bool on){onAir.Text=on?"ON AIR   /   LOCAL PREVIEW":"LOCAL PREVIEW";playing=on;play.Content=on?"Pause":"Play";if(on)tick.Start();else tick.Stop();}
+   void Playing(bool on){onAir.Text=on?"ON AIR   /   LOCAL PREVIEW":"LOCAL PREVIEW";playing=on;pulse?.Invoke();play.Content=on?"Pause":"Play";if(on)tick.Start();else tick.Stop();}
    void ReleaseDeck(){deck?.Dispose();tail?.Dispose();deck=tail=null;systemAudio=false;fallback.Close();}
    void Stop(){Playing(false);ReleaseDeck();current=-1;now.Text="Select a track to preview";art.Source=ImageOf("@Radio.png");seek.IsEnabled=false;seek.Value=0;time.Text="0:00  /  0:00";}
    async void Cover(string path){
@@ -210,6 +223,8 @@ namespace Covenant {
    string saved=Snapshot();
    bool CanDiscard()=>saved==Snapshot()||Prompt(w,"Discard changes to the station and playlist? Choose No to go back and use Apply station first.","Unsaved changes",MessageBoxButton.YesNo,MessageBoxImage.Question,MessageBoxResult.No)==MessageBoxResult.Yes;
    bool SelectPort(string folder,StationPort profile,string executable=null){
+    folder=NormalizeRoot(folder);
+    if(executable!=null&&!File.Exists(Path.Combine(folder,executable)))executable=null;
     if(!Matches(profile,folder)){message.Text="Installation unavailable. Locate the executable again.";return false;}
     bool changed=!string.Equals(folder,selected,StringComparison.OrdinalIgnoreCase);
     if(changed&&!CanDiscard())return false;
@@ -241,7 +256,7 @@ namespace Covenant {
 
    string NormalizeRoot(string root){
     if(string.IsNullOrWhiteSpace(root))return root;
-    root=Path.GetFullPath(root).TrimEnd(Path.DirectorySeparatorChar);
+    root=PortRoot(root);
     if(string.Equals(Path.GetFileName(root),"game",StringComparison.OrdinalIgnoreCase)){
      var parent=Path.GetDirectoryName(root);
      if(Detect(root)==null&&Detect(parent)!=null&&!File.Exists(Path.Combine(root,"vise-bundle.json")))return parent;
@@ -266,11 +281,23 @@ namespace Covenant {
     }
     if(viewProfile==null)viewProfile=activeProfile??Ports[0];
    }
-   Scan();
+   if(!smokeMode){
+    Candidate(Pref.SelectedRunner);
+    if(selected==null)Scan();
+    else{
+     viewProfile=activeProfile=Detect(selected);
+     foreach(var savedRoot in Pref.RadioRoots??new string[0])Candidate(savedRoot);
+
+    }
+   }else viewProfile=Ports[0];
    if(selected!=null)Inspect();
+   var upgradePort=NewerBuild(selected,known);
+   if(upgradePort!=null)message.Text="New build "+Path.GetFileName(upgradePort)+" available in Ports. Your current selection is unchanged.";
    string downloads=string.IsNullOrWhiteSpace(game.RadioDownloads)?Pref.RadioCache:game.RadioDownloads;
    if(string.IsNullOrWhiteSpace(downloads))downloads=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile),"Downloads","Covenant Radio");
-   var downloadLabel=T(downloads,12,muted);
+   string PackagePath(int id)=>id<2&&!Pref.KeepRadioZips?null:downloads;
+   string ArchiveLabel()=>Pref.KeepRadioZips?downloads:"Temporary install · ZIP files are not saved";
+   var downloadLabel=T(ArchiveLabel(),12,muted);
    var log=message;log.TextWrapping=TextWrapping.Wrap;downloadLabel.TextWrapping=TextWrapping.Wrap;
    var versions=new StackPanel();var checks=new StackPanel();
    var releases=new Release[Components.Length];
@@ -313,7 +340,7 @@ namespace Covenant {
        if(applying||Root()!=folder)return;
        if(Prompt(w,"Close GTA VI first. Install "+Components[i]+" "+release.tag_name+" from "+Repos[i]+"?\n"+folder+"\nExisting binaries are backed up. A launcher without a matching executable is downloaded only.","Choose version",MessageBoxButton.YesNo)!=MessageBoxResult.Yes)return;
        applying=true;layout.IsEnabled=false;
-       try{await InstallPackage(folder,i,downloads,release);message.Text=Components[i]+"   ·   "+Installed(folder,i)+"   /   "+downloads;Audit();ShowVersions();}
+       try{await InstallPackage(folder,i,PackagePath(i),release);message.Text=Components[i]+"   ·   "+Installed(folder,i)+"   /   "+ArchiveLabel();Audit();ShowVersions();}
        catch(Exception ex){message.Text=Reason(ex);}
        finally{applying=false;layout.IsEnabled=true;}
       });
@@ -337,6 +364,8 @@ namespace Covenant {
     }
     portList.Children.Add(grid);
     var profile=viewProfile;
+    var newer=NewerBuild(selected,known);
+    if(newer!=null&&profile==current)portList.Children.Add(Space(Small("Switch to "+Path.GetFileName(newer)+"   →",()=>SelectPort(newer,profile),true),0,8));
     var folders=known.Where(x=>Matches(profile,x)).OrderByDescending(FolderVersion).ThenBy(x=>x)
      .SelectMany(x=>profile.Executables.Where(n=>File.Exists(Path.Combine(x,n))).Select(n=>new{Folder=x,Exe=n})).ToList();
     var label=T(folders.Count==0?"Locate an installed copy":folders.Count==1?"1 build":folders.Count+" builds",13,muted);
@@ -384,6 +413,8 @@ namespace Covenant {
     if(p==null){checks.Children.Add(T("Choose a port in Ports to see its files.",13,muted));return;}
     var path=T(folder,13,white);path.TextWrapping=TextWrapping.Wrap;
     checks.Children.Add(path);
+    var glassState=GlassStatus(folder);
+    checks.Children.Add(Space(Pair(T("Covenant Glass",14),T(glassState,13,glassState.StartsWith("0.12.65")?B("#72EFD3"):gold)),0,9));
     foreach(var i in new[]{0,1}){
      var v=Installed(folder,i);
      checks.Children.Add(Space(Pair(T(Components[i],14),T(v,13,v=="Missing"?gold:B("#72EFD3"))),0,9));
@@ -392,7 +423,7 @@ namespace Covenant {
     var status=T(FileCheck(folder)+"    ·    "+count+" playlist tracks",13,muted);status.TextWrapping=TextWrapping.Wrap;
     checks.Children.Add(Space(status,0,10));
     if(count==0)checks.Children.Add(Space(T("Local playlist is empty. Add music or select a streaming source in the radio menu.",13,gold),0,8));
-    checks.Children.Add(Space(T("Radio 2.0.1 was built with VISE 0.9.5. Other combinations need an in-game playback check.",12,muted),0,8));
+    checks.Children.Add(Space(T("Glass 0.12.65 uses Radio 2.1.0 and VISE 1.2.1. Close the wheel and press Ctrl + Shift + K in game.",12,muted),0,8));
    }
    void ShowVersions(){
     versions.Children.Clear();
@@ -439,12 +470,12 @@ namespace Covenant {
       if(ids.Length==2&&HasVise(root,Detect(root))&&HasCustomRadioPlugin(root,Detect(root)))log.Text="VISE and Radio present. Use Apply station below to install the script and playlist.";
       return;
      }
-     if(Prompt(w,"Close GTA VI and its launcher first. Download from GitHub and install into matching folders? Existing binaries will be backed up. A launcher without a matching executable is downloaded only.\n\n"+root+"\n"+downloads+"\n\n"+string.Join("\n",plan.Select(i=>Repos[i]+"   "+releases[i].tag_name)),"GTA VI Radio",MessageBoxButton.YesNo)!=MessageBoxResult.Yes)return;
+     if(Prompt(w,"Close GTA VI and its launcher first. Download from GitHub and install into matching folders? Existing binaries will be backed up. A launcher without a matching executable is downloaded only.\n\n"+root+"\n"+ArchiveLabel()+"\n\n"+string.Join("\n",plan.Select(i=>Repos[i]+"   "+releases[i].tag_name)),"GTA VI Radio",MessageBoxButton.YesNo)!=MessageBoxResult.Yes)return;
      var results=new List<string>(failures);
      foreach(int i in plan){
       log.Text="Downloading "+Components[i]+"…";
       try{
-       await Task.Run(()=>InstallPackage(root,i,downloads,releases[i]));
+       await Task.Run(()=>InstallPackage(root,i,PackagePath(i),releases[i]));
        results.Add(Components[i]+" · "+(i>=2&&Installed(root,i)=="Not found here"?"ZIP saved":Installed(root,i)));
       }catch(Exception ex){results.Add(Components[i]+" · "+Reason(ex));}
      }
@@ -452,10 +483,10 @@ namespace Covenant {
      log.Text=string.Join("\n",results)+"\nUse Apply station to save music and the companion script.";
     }catch(Exception ex){log.Text=Reason(ex);}finally{layout.IsEnabled=true;applying=false;if(updates!=null)updates.IsEnabled=true;}
    }
-   var folderButton=Btn("Change ZIP folder",()=>{
+   var folderButton=Btn("Keep ZIPs in…",()=>{
     using(var f=new System.Windows.Forms.FolderBrowserDialog{Description="Where should Covenant save downloaded packages?",SelectedPath=downloads}){
      if(f.ShowDialog()!=System.Windows.Forms.DialogResult.OK)return;
-     downloadLabel.Text=downloads=game.RadioDownloads=Pref.RadioCache=f.SelectedPath;log.Text="Downloads    /    "+downloads;Save();
+     Pref.KeepRadioZips=true;downloadLabel.Text=downloads=game.RadioDownloads=Pref.RadioCache=f.SelectedPath;log.Text="Downloads    /    "+downloads;Save();
     }
    });
    void PluginUpdates(){
@@ -471,29 +502,33 @@ namespace Covenant {
      if(Prompt(w,"Disable the radio plugin and script by renaming them to .bak? Music, VISE and settings stay in place.\n"+Root(),"GTA VI",MessageBoxButton.YesNo)!=MessageBoxResult.Yes)return;
      try{RemoveRadio(Root());Audit();ShowVersions();log.Text="Radio disabled. Restart GTA VI.";}catch(Exception ex){log.Text=Reason(ex);}
    }
-   async void ApplyStation(bool repair=false){
+   async void ApplyStation(bool repair=false,bool glass=false){
     var root=Root();var port=Current();
     if(port==null){Tab(2);message.Text="Select a supported GTA VI port before applying.";return;}
     if(string.IsNullOrWhiteSpace(station.Text)){message.Text="Enter your station name.";return;}
     
     if(applying)return;
-    if(Prompt(w,(repair?"Repair station from current playback settings and playlist?\n":"")+"Update station files, script and music in this port folder?\n"+root+"\nExisting station files get timestamped backups. Original songs are retained.","Apply GTA VI station",MessageBoxButton.YesNo)!=MessageBoxResult.Yes)return;
+    string question=glass?"Set up VISE, Custom Radio and Covenant Glass 0.12.65 using this station?":repair?"Repair missing plugins and rebuild this station from the current settings?":"Apply this station and its playlist?";
+    if(Prompt(w,question+"\n\n"+root+"\n\nClose the game first. Existing files get backups."+(glass||repair?" Missing VISE or Radio packages will be downloaded from GitHub.":""),"GTA VI Radio",MessageBoxButton.YesNo)!=MessageBoxResult.Yes)return;
     var draft=new RadioInstallOptions{SpatialMuffling=muffle.IsChecked==true,StationName=station.Text.Trim(),PauseOnVehicleExit=pause.IsChecked==true,ResumeExactPosition=resume.IsChecked==true,ShuffleOnStart=shuffle.IsChecked==true,LoopPlaylist=loop.IsChecked==true,NormalizeVolume=normalize.IsChecked==true};
     var issues=new List<string>();var tracks=songs.ToArray();var youtube=links.Text;string chosen=source;
     applying=true;layout.IsEnabled=false;
     try{
+     RequireClosed(root);
      if(!HasVise(root,port)||!HasCustomRadioPlugin(root,port)){
-      if(Prompt(w,"Download and install missing third-party components from letilav0/VISE and kunaiss/GTA-6-Custom-Radio-Station on GitHub? Choose No to write station files only.","Radio dependencies",MessageBoxButton.YesNo)==MessageBoxResult.Yes){
+      if(glass||repair||Prompt(w,"Download and install missing third-party components from letilav0/VISE and kunaiss/GTA-6-Custom-Radio-Station on GitHub? Choose No to write station files only.","Radio dependencies",MessageBoxButton.YesNo)==MessageBoxResult.Yes){
        message.Text="Checking GitHub releases…";
        foreach(int id in new[]{0,1}){
         if(id==0?HasVise(root,port):HasCustomRadioPlugin(root,port))continue;
-        try{await InstallPackage(root,id,downloads,await Latest(id));}
-        catch(Exception err){if(!repair)throw;issues.Add(Components[id]+" · "+Reason(err));}
+        try{await InstallPackage(root,id,PackagePath(id),await Latest(id));}
+        catch(Exception err){if(!repair||glass)throw;issues.Add(Components[id]+" · "+Reason(err));}
        }
       }
      }
-     message.Text="Updating station…";await Task.Run(()=>Apply(root,draft,chosen,tracks,youtube));Inspect();Pref.SelectedRunner=Pref.LastPort=game.RadioFolder=root;Save();
-     Audit();ShowVersions();message.Text=issues.Count>0?string.Join(" · ",issues):"Station saved. "+(HasVise(root,port)&&HasCustomRadioPlugin(root,port)?"Restart GTA VI or press Page Down in game.":"Install missing dependencies before playing in game.");
+     message.Text="Updating station…";await Task.Run(()=>Apply(root,draft,chosen,tracks,youtube));
+     if(glass){message.Text="Verifying Glass…";await Task.Run(()=>SetupGlass(root));}
+     Inspect();Pref.SelectedRunner=Pref.LastPort=game.RadioFolder=root;Save();
+     Audit();ShowVersions();message.Text=issues.Count>0?string.Join(" · ",issues):glass?"Glass installed · Ctrl + Shift + K in game":"Station saved. "+(HasVise(root,port)&&HasCustomRadioPlugin(root,port)?"Restart GTA VI or press Page Down in game.":"Install missing dependencies before playing in game.");
     }catch(Exception ex){message.Text="Radio update incomplete · "+Reason(ex);}
     finally{applying=false;layout.IsEnabled=true;}
     if(repair)ReportWindow("Repair Report",message.Text+"\n"+string.Join("\n",issues)+"\n"+RadioInstaller.Details(root));
@@ -554,19 +589,31 @@ namespace Covenant {
     Refresh();list.MouseDoubleClick+=(s,e)=>LoadStation();
     PanelPage(Col(T("Saved stations",23),Space(feedback,0,8),Space(input,0,16),Space(list,0,12),Space(Row(Btn("Save current",StoreStation),Btn("Load station",LoadStation,true)),0,15)));
    }
-   var heading=Shell.T("Covenant Radio",26);
-   var stationHeader=Col(T("G R A N D   T H E F T   A U T O   V I",11,B("#FFB5DC")),Space(heading,0,1));
+   var heading=Shell.T("Covenant Radio",28);
+   var stationHeader=Col(T("G T A   V I     /     S T U D I O",11,B("#FFD5C7")),Space(heading,0,1));
    stationHeader.VerticalAlignment=VerticalAlignment.Center;
    var head=Row(logo,Space(stationHeader,14));
-   var headArt=new Grid{Height=95};
+   var headArt=new Grid{Height=112};
    headArt.SizeChanged+=(o,e)=>headArt.Clip=new RectangleGeometry(new Rect(e.NewSize),20,20);
    headArt.Background=new ImageBrush(ImageOf("@vice.png")){Stretch=Stretch.UniformToFill,AlignmentY=AlignmentY.Center};
    headArt.Children.Add(new Border{Background=new LinearGradientBrush(new GradientStopCollection{
-    new GradientStop(C("#FA141323"),0),new GradientStop(C("#B2391E49"),.44),new GradientStop(C("#DF101323"),1)},0)});
-   var signal=Row();signal.HorizontalAlignment=HorizontalAlignment.Center;
+    new GradientStop(C("#FA141323"),0),new GradientStop(C("#30221529"),.44),new GradientStop(C("#DF101323"),1)},0)});
+   var signal=Row();signal.IsHitTestVisible=false;signal.HorizontalAlignment=HorizontalAlignment.Center;
    for(int i=0;i<64;i++){
     double h=4+Math.Pow(Math.Sin(i*.24),2)*(7+36*Math.Pow(Math.Cos(i*2.75),2));
-    var stripe=new Border{Height=h,Width=3,CornerRadius=new CornerRadius(2),Background=new LinearGradientBrush(C("#FFB0D6"),C("#85C9FF"),90),Opacity=.32+.48*Math.Sin(i*Math.PI/64)};
+    var stripe=new Border{Height=h,Width=3,CornerRadius=new CornerRadius(2),Background=new LinearGradientBrush(C("#FFF4D0"),C("#FF806A"),90),Opacity=.32+.48*Math.Sin(i*Math.PI/64)};
+    stripe.RenderTransformOrigin=new Point(.5,.5);
+    var bar=new ScaleTransform(1,1);stripe.RenderTransform=bar;
+    int step=i;
+    void Animate(){
+     bool run=playing&&signal.IsVisible&&IsActive&&UiMotion&&WindowState!=WindowState.Minimized;
+     bar.BeginAnimation(ScaleTransform.ScaleYProperty,run?new System.Windows.Media.Animation.DoubleAnimation(.48,1.23,TimeSpan.FromMilliseconds(325+step%7*40)){
+      AutoReverse=true,RepeatBehavior=System.Windows.Media.Animation.RepeatBehavior.Forever,
+      EasingFunction=new System.Windows.Media.Animation.SineEase{EasingMode=System.Windows.Media.Animation.EasingMode.EaseInOut}}:null);
+    }
+    signal.IsVisibleChanged+=(o,e)=>Animate();IsVisibleChanged+=(o,e)=>Animate();
+    Activated+=(o,e)=>Animate();Deactivated+=(o,e)=>Animate();
+    pulse+=Animate;
     signal.Children.Add(Space(stripe,1,0,1));
    }
    headArt.Children.Add(signal);
@@ -591,7 +638,7 @@ namespace Covenant {
     checking=UpdatesFeed.Check();refresh?.Invoke();
     try{
      var next=await checking;
-     if(next.Radio.Version<UpdatesFeed.Current)throw new IOException();
+
      feed=next;checkStatus="Checked today at "+DateTime.Now.ToString("HH:mm")+" on GitHub";
     }catch(Exception){checkStatus=feed==null?"Could not check GitHub. Try again later.":"Refresh failed. Showing the last successful check.";}
     finally{checking=null;Badge();refresh?.Invoke();}
@@ -609,6 +656,13 @@ namespace Covenant {
     meter.Value=value;activity.Text=label+"    "+value+"%";
     if(layout.Visibility==Visibility.Visible)message.Text=activity.Text;
    });
+   void InstallLocalGlass(){
+    if(applying)return;
+    var root=Root();
+    if(Prompt(w,"Close GTA VI first. Replace only the radio plugin in this folder?\n\n"+root+"\n\nYour previous plugin will be backed up. Settings and playlists stay in place.","Install Covenant Glass",MessageBoxButton.YesNo)!=MessageBoxResult.Yes)return;
+    try{SetupGlass(root);Audit();Badge();refresh?.Invoke();message.Text=activity.Text="Glass 0.12.65 verified. In game, close the wheel and press Ctrl + Shift + K.";}
+    catch(Exception ex){message.Text=activity.Text=ex.Message;}
+   }
    async void InstallGlass(){
     if(applying)return;
     var root=Root();
@@ -670,10 +724,12 @@ namespace Covenant {
       radio==null?"Awaiting check":newer?"Update now":"Up to date",UpdateRadio,newer);
      var glass=feed?.Glass;Version installed=null;
      try{installed=GlassVersion(Root());}catch(IOException){}catch(UnauthorizedAccessException){}
-     var ready=glass!=null&&(installed==null||installed<glass.Version);
+     bool bundled=glass==null||glass.Version<=new Version(0,12,65);
+     var latest=bundled?new Version(0,12,65):glass.Version;
+     var ready=Detect(Root())!=null&&(installed==null||installed<latest);
      Entry("Glass Beta"+(installed==null?"":installed.Major==0&&installed.Minor==0?"   Legacy":"   "+installed),
-      Detect(Root())==null?"Choose an installation in Ports to use Glass.":glass==null?"Optional in-game interface":"Latest release   "+glass.Version+"    /    Close GTA VI before installing.",
-      glass==null?"Awaiting check":!ready?"Up to date":installed==null?"Install Glass Beta":"Update Glass",InstallGlass,ready);
+      Detect(Root())==null?"Choose an installation in Ports to use Glass.":(bundled?"Included   ":"Latest release   ")+latest+"    /    Close GTA VI before installing.",
+      Detect(Root())==null?"Select port":!ready?"Up to date":installed==null?"Install Glass":"Update Glass",bundled?(Action)InstallLocalGlass:InstallGlass,ready);
      notes.Text=radio==null?"Release notes appear after a successful check.":"Radio "+radio.Version+"\n"+radio.Notes+
       (glass!=null&&glass.Notes!=radio.Notes?"\n\nGlass "+glass.Version+"\n"+glass.Notes:"");
     }
@@ -682,9 +738,55 @@ namespace Covenant {
     if(feed==null&&checking==null)_=CheckUpdates();
    }
    updateButton=Small("Updates",Updates);
-   if(!smokeMode&&!Pref.SkipUpdates)Loaded+=async(o,e)=>await CheckUpdates();
+   if(!smokeMode&&!Pref.SkipUpdates)rootPanel.Loaded+=async(o,e)=>{if(checking==null&&feed==null)await CheckUpdates();};
    if(smokeMode)showUpdateTest=()=>{feed=new UpdatesFeed{Radio=new UpdatePackage{Version=UpdatesFeed.Current,Notes="Automatic update checks and independent Glass downloads."},Glass=new UpdatePackage{Version=new Version(0,12,58),Notes="Glass Beta"}};Updates();};
-   var topActions=Row(Small("Saved stations",Stations));
+   Button phone=null;
+   void Phone(){
+    var options=Col();var info=T("Use a private Wi-Fi network you trust. The QR code lets anyone who scans it control the local preview queue and see track names. This connection uses local HTTP.",14,muted);
+    var address=new ComboBox{Height=38,FontSize=15,VerticalContentAlignment=VerticalAlignment.Center};
+    try{address.ItemsSource=Passenger.Addresses();address.SelectedIndex=0;}catch(Exception ex){info.Text=Reason(ex);}
+    Button toggle=null; toggle=Btn("",()=>Switch(),true);
+    string Command(string cmd){
+     if(applying)return "{}";
+     var args=cmd.Split('/');
+     if(args.Length==2&&int.TryParse(args[1],out var value)){
+      if(args[0]=="song"&&value>=0&&value<songs.Count)Start(value);
+      if(args[0]=="volume")volume.Value=Clamp(value/100d,0,1);
+      if(args[0]=="seek"&&seek.IsEnabled)seek.Value=Clamp(value,0,seek.Maximum);
+     }
+     if(songs.Count>0){
+      if(cmd=="toggle")Toggle();else if(cmd=="prev")Start(current<0?songs.Count-1:current-1);
+      else if(cmd=="next")Start(current+1);else if(cmd=="stop")Stop();
+     }
+     return json.Serialize(new{station=station.Text,tracks=songs.Select(x=>Path.GetFileNameWithoutExtension(x)).ToArray(),
+      title=current>=0&&current<songs.Count?Path.GetFileNameWithoutExtension(songs[current]):"",current,playing,
+      position=(int)seek.Value,duration=seek.IsEnabled?(int)seek.Maximum:0,volume=(int)Math.Round(volume.Value*100)});
+    }
+    void Draw(){
+     address.IsEnabled=remote==null;
+     options.Children.Clear();toggle.Content=remote==null?"Start pairing":"Disconnect";
+     phone.Content=remote==null?"Phone":"Phone • On";
+     if(remote!=null){
+      options.Children.Add(PairingImage(remote.Link));
+      var caption=T("Scan with your phone camera. Keep Radio open.",14);
+      caption.HorizontalAlignment=HorizontalAlignment.Center;options.Children.Add(Space(caption,0,12));
+     }else if(address.SelectedIndex<0)info.Text="Connect to a private network, then reopen Phone.";
+    }
+    void Switch(){
+     if(remote!=null)DisconnectRemote();
+     else if(address.SelectedItem is System.Net.IPAddress ip)try{
+      Passenger session=null;
+      session=new Passenger(ip,cmd=>Dispatcher.Invoke(()=>session!=null&&session==remote?Command(cmd):"{}"));
+      remote=session;
+     }catch(Exception ex){DisconnectRemote();info.Text=Reason(ex);}
+     Draw();
+    }
+    Draw();
+    var section=Col(T("Passenger remote",26),Space(info,0,7),Space(Pair(address,toggle),0,22),Space(options,0,24));section.MaxWidth=610;
+    PanelPage(section);
+   }
+   phone=Small("Phone",Phone);
+   var topActions=Row(phone,Small("Saved stations",Stations));
    headArt.Children.Add(Space(Pair(head,topActions),21,0,17));
    layout.Children.Add(Space(headArt,0,0,0,14));
    void Rescan(){
@@ -700,22 +802,22 @@ namespace Covenant {
    }
    Audit();
    var uninstall=Small("Disable radio",Uninstall);uninstall.Foreground=B("#FF9999");
-   var install=Small("Install plugins",()=>Run(new[]{0,1}));install.Foreground=gold;
-   Border Card(string title,FrameworkElement content)=>Surface(Col(T(title,14,B("#F2EAF7")),Space(content,0,7)),B("#830E101B"),14,11,B("#19FFFFFF"));
+   var install=Small("Set up radio",()=>ApplyStation(false,true));install.Foreground=gold;
+   Border Card(string title,FrameworkElement content)=>Surface(Col(T(title,14,B("#F2EAF7")),Space(content,0,7)),B("#4312111B"),18,13,B("#22FFFFFF"));
    Page("Station",Col(Card("Station name",station),
     Space(Card("Music source",Col(selector,Space(hint,2,8),links)),0,9),
     Space(Card("Playback settings",options),0,9)));
    Page("Mix",Col(Card("Preview equalizer",mix),Space(T("EQ and crossfade affect local previews in Covenant.",13,muted),0,12)));
    Page("Ports",Col(Pair(T("Installations",16),Row(Small("Manage",PortManager),Small("Rescan",Rescan))),Space(portList,0,10)));
-   var maintenance=new WrapPanel{Children={Small("Check files",()=>{
+   var maintenance=new WrapPanel{Children={Small("Install Glass 0.12.65",InstallLocalGlass,true),Small("Check files",()=>{
     Audit();if(Detect(Root())==null){Tab(2);message.Text="Select a port first.";return;}
     ReportWindow("Radio files",RadioInstaller.Details(Root()));
-   }),Small("Install Glass Beta",()=>InstallGlass(),true),Small("Repair",()=>ApplyStation(true)),uninstall}};
-   Page("Files",Col(Card("Active port",Col(checks,Space(maintenance,0,10))),
-    Space(Card("Plugin packages",Col(T("VISE and Custom Radio downloads",13,muted),Space(downloadLabel,0,8),Space(folderButton,0,10))),0,10)));
+   }),Small("Repair",()=>ApplyStation(true)),uninstall}};
+   Page("Files",Col(Space(Btn("Set up Radio + Glass",()=>ApplyStation(false,true),true),0,0,0,10),Card("Active port",Col(checks,Space(maintenance,0,10))),
+    Space(Card("Plugin packages",Col(T("VISE and Custom Radio downloads",13,muted),Space(downloadLabel,0,8),Space(new WrapPanel{Children={folderButton,Small("Use temporary files",()=>{Pref.KeepRadioZips=false;downloadLabel.Text=ArchiveLabel();Save();})}},0,10))),0,10)));
    tabButtons[2].Click+=(o,e)=>Audit();tabButtons[3].Click+=(o,e)=>Audit();Tab(0);
    var left=Surface(Col(Surface(tabs,B("#A410101B"),14,4),Space(pages,0,11)),
-    new LinearGradientBrush(C("#FC262236"),C("#FA141621"),55),20,14,B("#23FFFFFF"));
+    new LinearGradientBrush(C("#DC292031"),C("#E1151520"),55),24,16,B("#45FFFFFF"));
    var add=Small("Add tracks",()=>{
     var dialog=new Microsoft.Win32.OpenFileDialog(){Multiselect=true,Filter="Audio|*.mp3;*.wav;*.ogg;*.m4a;*.flac;*.wma;*.aac;*.mp4"};
     if(dialog.ShowDialog(w)==true)Add(dialog.FileNames);
@@ -784,7 +886,7 @@ namespace Covenant {
    art.Clip=new RectangleGeometry(new Rect(0,0,55,55),12,12);
    var meta=Col(onAir,Space(now,0,3));meta.VerticalAlignment=VerticalAlignment.Center;
    var preview=Surface(Col(Pair(Row(art,Space(meta,13)),time),Space(seek,0,10),Space(transport,0,8)),
-    new LinearGradientBrush(C("#443054"),C("#172439"),24),17,14,B("#38FFFFFF"));
+    new LinearGradientBrush(C("#90412A35"),C("#79252439"),24),20,16,B("#54FFFFFF"));
    var trackPanel=Surface(new Grid{Children={queue,empty}},B("#AB0C101C"),14,3,B("#1AFFFFFF"));
    var deckPanel=new DockPanel();
    var queueBar=Pair(count,Row(up,down,remove,add));
@@ -794,7 +896,7 @@ namespace Covenant {
    queue.Height=double.NaN;queue.MinHeight=148;queue.MaxHeight=300;
    deckPanel.Children.Add(trackPanel);
    var right=Surface(deckPanel,
-    new LinearGradientBrush(C("#FA202238"),C("#FA141421"),70),20,14,B("#26FFFFFF"));
+    new LinearGradientBrush(C("#C5262536"),C("#E613141F"),70),24,16,B("#48FFFFFF"));
    var bodyGrid=new Grid();
    bodyGrid.ColumnDefinitions.Add(new ColumnDefinition());
    bodyGrid.ColumnDefinitions.Add(new ColumnDefinition());
@@ -820,7 +922,7 @@ namespace Covenant {
 
    portStatus.Visibility=message.Text.Length==0?Visibility.Visible:Visibility.Collapsed;
    var status=Pair(Col(T("PORT STATUS",11,muted),Space(statusArea,0,4)),Row(updateButton,install,Small("Apply station",()=>ApplyStation(),true)));
-   var footer=Surface(status,B("#F8161724"),17,13,B("#25FFFFFF"));
+   var footer=Surface(status,B("#D5121119"),22,14,B("#44FFFFFF"));
    layout.Children.Add(Space(footer,0,14));
    radioBack=()=>{if(subpage.Visibility==Visibility.Visible)Back();else Close();};
    releaseRadio=()=>{
@@ -829,6 +931,12 @@ namespace Covenant {
     tick.Stop();ReleaseDeck();
     return true;
    };
+   if(!smokeMode)rootPanel.Loaded+=async(o,e)=>{
+      try{var found=await Task.Run(()=>Discover().ToArray());
+       foreach(var folder in found)Candidate(folder);
+       if(pages.Children.Count>2&&pages.Children[2].IsVisible)DrawPorts();
+      }catch(Exception ex){message.Text="Rescan unavailable. "+Reason(ex);}
+     };
    radioView=rootPanel;
   }
  }

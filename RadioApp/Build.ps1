@@ -1,5 +1,7 @@
 $ErrorActionPreference='Stop'
 Set-Location $PSScriptRoot
+Copy-Item -LiteralPath ../downloads/gta6-custom-radio.asi -Destination Assets/CovenantGlass.asi -Force
+if((Get-FileHash Assets/CovenantGlass.asi).Hash -ne "4EA9855791E0205D569DD91A940844B44DC20DCC197847BE912D54E113CAF1A6"){throw 'Glass package mismatch'}
 $version=(Get-Content ./Version.txt -Raw).Trim()
 if($version -notmatch '^\d+\.\d+\.\d+$'){throw 'Expected major.minor.patch'}
 Set-Content -Path AssemblyVersion.g.cs -Value ('[assembly:System.Reflection.AssemblyVersion("'+$version+'.0")]') -Encoding ASCII
